@@ -645,6 +645,15 @@ CoceFetcher.prototype.add = function add(ids, provider) {
           repo.increment();
         } else {
           if (repo.url[id] === undefined) repo.url[id] = {};
+          if (config[provider].cache) {
+            // Check if we still have the file
+            const path = reply.toString().replace(config.cache.url, config.cache.path);
+            if (!fs.existsSync(path)) {
+              logger.debug(`Cached file ${path} has been since removed, redownloading`);
+              notcached.push(id);
+              redisClient.setex(`${provider}.${id}`, config[provider].timeout, '');
+            }
+          }
           repo.url[id][provider] = reply;
           repo.increment();
         }
